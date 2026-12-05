@@ -7,9 +7,9 @@ namespace CommuniQate\Workspaces;
 /** Flat operationId methods retained for existing applications. */
 trait DirectOperations
 {
-    public function recordConversionEvent(#[\SensitiveParameter] array $body, ?string $idempotencyKey = null): array
+    public function recordConversionEvent(#[\SensitiveParameter] array $body, ?string $idempotencyKey = null, array $query = []): array
     {
-        return $this->events()->record($body, $idempotencyKey);
+        return $this->events()->record($body, $idempotencyKey, $query);
     }
 
     public function listChannels(array $query = []): array

@@ -41,19 +41,24 @@ HTTP 201 means CommuniQate accepted the message. The result includes the message
 
 ### Record a conversion event
 
-Configure an event such as `order_placed` under **Insights → Events**. Supply its key, an existing CommuniQate contact ID and a stable ID for this occurrence. A published, active automation can start on the event and use its properties.
+Configure an event such as `order_placed` under **Insights → Events**. Every workspace can record events, and a key with only the `events:write` scope can be created on that page. Supply the event key, a stable ID for this occurrence and the contact. A published, active automation can start on the event and use its properties.
 
 ```php
 $result = $api->events()->record([
     'key' => 'order_placed',
-    'contact_id' => $contactId,
-    'external_id' => 'order-'.$orderId,
+    'phone' => $order->phone,
+    'email' => $order->email,
+    'first_name' => $order->firstName,
+    'external_id' => 'order-'.$order->id,
+    'occurred_at' => $order->createdAt->format(DATE_ATOM),
     'properties' => ['amount' => 39.95, 'currency' => 'EUR'],
-]);
+], idempotencyKey: 'order-'.$order->id.'-placed');
 $eventId = $result['data']['id'];
 ```
 
-Use the same external ID and payload on retries. The API returns the original event ID for a duplicate and HTTP 409 for conflicting data. In Laravel, the existing `CommuniQate\Laravel\Facades\CommuniQate::events()->record(...)` facade call uses the configured workspace.
+Identify the contact with a CommuniQate `contact_id`, or with a `phone` or `email`. CommuniQate uses the contact with that phone number, then the one with that email address. Otherwise it adds a contact with the optional `first_name` and `last_name`. Pass a two-letter `country` for a phone number without its country code. The SDK raises `InvalidArgumentException` without `key`, `external_id` or one of these identifiers.
+
+A new occurrence returns HTTP 201. Use the same external ID and payload on retries. The API then returns HTTP 200 with the original event ID, or HTTP 409 for conflicting data. An unknown event key or contact returns HTTP 422. In Laravel, call `CommuniQate\Laravel\Facades\CommuniQate::events()->record(...)` to use the configured workspace.
 
 ### Build for a workspace and channel
 
@@ -131,9 +136,9 @@ See the [Workspaces API reference](https://api.communiqate.nl/docs/workspaces-ap
 
 | Client accessor | Methods | Scope family |
 | --- | --- | --- |
-| `events()` | `record` | `events:write` |
 | `channels()` | `list`, `iterate`, `get` | `channels:read` |
 | `contacts()` | `list`, `iterate`, `get`, `create`, `update`, `setMetaField`, `addToList`, `removeFromList` | `contacts:read/write` |
+| `events()` | `record` | `events:write` |
 | `conversations()` | `list`, `iterate`, `get`, `start`, `update` | `conversations:read/write` |
 | `messages()` | `list`, `iterate`, `get`, `send`, `typingIndicator`, legacy `sendInConversation` | `messages:read/write` |
 | `files()` | `upload` | `messages:write` |

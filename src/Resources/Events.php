@@ -4,13 +4,22 @@ declare(strict_types=1);
 
 namespace CommuniQate\Workspaces\Resources;
 
+use InvalidArgumentException;
+
 final class Events extends Resource
 {
-    /** Record an occurrence for an existing contact. Requires events:write. */
-    public function record(#[\SensitiveParameter] array $body, ?string $idempotencyKey = null): array
+    /**
+     * Record a conversion event
+     * Requires events:write. Identify the contact with contact_id, phone or email.
+     */
+    public function record(#[\SensitiveParameter] array $body, ?string $idempotencyKey = null, array $query = []): array
     {
-        $this->requireFields($body, ['key', 'contact_id', 'external_id']);
+        $this->requireFields($body, ['key', 'external_id']);
+        $identifiers = array_intersect_key($body, array_flip(['contact_id', 'phone', 'email']));
+        if (array_filter($identifiers, static fn ($value) => $value !== null && $value !== '') === []) {
+            throw new InvalidArgumentException('Supply contact_id, phone or email to identify the contact.');
+        }
 
-        return $this->connection->request('POST', 'events', [], $body, $idempotencyKey);
+        return $this->connection->request('POST', 'events', $query, $body, $idempotencyKey);
     }
 }
