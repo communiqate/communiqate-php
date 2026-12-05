@@ -55,6 +55,7 @@ final class ClientTest extends TestCase
             $args['filename'] = 'example.txt';
         } else {
             $body = match ($operation) {
+                'recordConversionEvent' => ['key' => 'order_placed', 'contact_id' => self::WORKSPACE_ID, 'external_id' => 'order-1945', 'properties' => ['amount' => 39.95]],
                 'sendMessage' => ['channel_id' => 'channel', 'to' => '+31600000000', 'type' => 'text', 'text' => 'hello'],
                 'startConversation' => ['channel_id' => 'channel', 'identifier' => '+31600000000', 'message' => ['type' => 'text', 'text' => 'hello']],
                 'putContactMetaFieldValue' => ['value' => null],
@@ -159,6 +160,28 @@ final class ClientTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->client()->sendEmail('channel', 'a@example.com', $email);
+    }
+
+    public function testConversionEventCanIdentifyTheContactByPhoneOrEmail(): void
+    {
+        $client = $this->client(new Response(200, [], '{"data":{"id":"event"}}'));
+        $body = ['key' => 'order_placed', 'phone' => '0612345678', 'email' => null, 'first_name' => 'Sanne', 'country' => 'NL', 'external_id' => 'order-1945'];
+        self::assertSame(['data' => ['id' => 'event']], $client->events()->record($body, 'order-1945'));
+        self::assertSame($body, json_decode((string) $this->history[0]['request']->getBody(), true));
+    }
+
+    public static function incompleteConversionEvents(): iterable
+    {
+        yield 'no identifier' => [['key' => 'order_placed', 'external_id' => 'order-1945']];
+        yield 'blank identifiers' => [['key' => 'order_placed', 'contact_id' => null, 'phone' => '', 'email' => null, 'external_id' => 'order-1945']];
+        yield 'missing external ID' => [['key' => 'order_placed', 'email' => 'sanne@example.com']];
+    }
+
+    #[DataProvider('incompleteConversionEvents')]
+    public function testIncompleteConversionEventFailsBeforeHttp(array $body): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->client()->recordConversionEvent($body);
     }
 
     public function testSensitiveIsRefusedOnReplyEndpointEvenWhenFalse(): void

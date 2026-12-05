@@ -1,6 +1,6 @@
 # CommuniQate Workspaces SDK for PHP
 
-Send email and WhatsApp messages, reply on Instagram or Messenger, manage workspace resources and verify incoming webhooks. The SDK covers all 38 operations of the public Workspaces v1 API. For Blade Mailables, Laravel Notifications and a facade, install the [Laravel integration](https://github.com/communiqate/communiqate-laravel).
+Send email and WhatsApp messages, reply on Instagram or Messenger, manage workspace resources and verify incoming webhooks. The SDK covers all 39 operations of the public Workspaces v1 API. For Blade Mailables, Laravel Notifications and a facade, install the [Laravel integration](https://github.com/communiqate/communiqate-laravel).
 
 ## Installation
 
@@ -38,6 +38,27 @@ $messageId = $accepted['message_id'];
 ```
 
 HTTP 201 means CommuniQate accepted the message. The result includes the message, conversation, contact and channel IDs. Follow delivery through `messages.status_updated` or call `$api->messages()->get($conversationId, $messageId)`.
+
+### Record a conversion event
+
+Configure an event such as `order_placed` under **Insights → Events**. Every workspace can record events, and a key with only the `events:write` scope can be created on that page. Supply the event key, a stable ID for this occurrence and the contact. A published, active automation can start on the event and use its properties.
+
+```php
+$result = $api->events()->record([
+    'key' => 'order_placed',
+    'phone' => $order->phone,
+    'email' => $order->email,
+    'first_name' => $order->firstName,
+    'external_id' => 'order-'.$order->id,
+    'occurred_at' => $order->createdAt->format(DATE_ATOM),
+    'properties' => ['amount' => 39.95, 'currency' => 'EUR'],
+], idempotencyKey: 'order-'.$order->id.'-placed');
+$eventId = $result['data']['id'];
+```
+
+Identify the contact with a CommuniQate `contact_id`, or with a `phone` or `email`. CommuniQate uses the contact with that phone number, then the one with that email address. Otherwise it adds a contact with the optional `first_name` and `last_name`. Pass a two-letter `country` for a phone number without its country code. The SDK raises `InvalidArgumentException` without `key`, `external_id` or one of these identifiers.
+
+A new occurrence returns HTTP 201. Use the same external ID and payload on retries. The API then returns HTTP 200 with the original event ID, or HTTP 409 for conflicting data. An unknown event key or contact returns HTTP 422. In Laravel, call `CommuniQate\Laravel\Facades\CommuniQate::events()->record(...)` to use the configured workspace.
 
 ### Build for a workspace and channel
 
@@ -117,6 +138,7 @@ See the [Workspaces API reference](https://api.communiqate.nl/docs/workspaces-ap
 | --- | --- | --- |
 | `channels()` | `list`, `iterate`, `get` | `channels:read` |
 | `contacts()` | `list`, `iterate`, `get`, `create`, `update`, `setMetaField`, `addToList`, `removeFromList` | `contacts:read/write` |
+| `events()` | `record` | `events:write` |
 | `conversations()` | `list`, `iterate`, `get`, `start`, `update` | `conversations:read/write` |
 | `messages()` | `list`, `iterate`, `get`, `send`, `typingIndicator`, legacy `sendInConversation` | `messages:read/write` |
 | `files()` | `upload` | `messages:write` |
