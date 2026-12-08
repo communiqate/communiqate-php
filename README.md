@@ -1,6 +1,6 @@
-# CommuniQate Workspaces SDK for PHP
+# CommuniQate SDK for PHP
 
-Send email and WhatsApp messages, reply on Instagram or Messenger, manage workspace resources and verify incoming webhooks. The SDK covers all 39 operations of the public Workspaces v1 API. For Blade Mailables, Laravel Notifications and a facade, install the [Laravel integration](https://github.com/communiqate/communiqate-laravel).
+Send email and WhatsApp messages, reply on Instagram or Messenger, manage workspace resources and verify incoming webhooks. For Blade Mailables, Laravel Notifications and a facade, install the [Laravel integration](https://github.com/communiqate/communiqate-laravel).
 
 ## Installation
 
@@ -132,7 +132,7 @@ Use `ChannelType::Messenger` and a page-scoped user ID for Messenger. Both socia
 
 ## API resources
 
-See the [Workspaces API reference](https://api.communiqate.nl/docs/workspaces-api/v1) for endpoint details.
+See the [CommuniQate API reference](https://api.communiqate.nl/docs/workspaces-api/v1) for endpoint details.
 
 | Client accessor | Methods | Scope family |
 | --- | --- | --- |
