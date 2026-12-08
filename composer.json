@@ -1,6 +1,6 @@
 {
     "name": "communiqate/communiqate-php",
-    "description": "Framework-independent PHP SDK for the CommuniQate Workspaces API and webhooks.",
+    "description": "Framework-independent PHP SDK for the CommuniQate API and webhooks.",
     "type": "library",
     "license": "proprietary",
     "require": {
