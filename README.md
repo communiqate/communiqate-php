@@ -41,7 +41,7 @@ HTTP 201 means CommuniQate accepted the message. The result includes the message
 
 ### Record a conversion event
 
-Configure an event such as `order_placed` under **Insights → Events**. Every workspace can record events, and a key with only the `events:write` scope can be created on that page. Supply the event key, a stable ID for this occurrence and the contact. A published, active automation can start on the event and use its properties.
+Configure an event such as `order_placed` under **Insights → Events**. Recording events through the API needs the API & webhooks module, like every write, and a key with the `events:write` scope, created under **Settings → API & webhooks**. Supply the event key, a stable ID for this occurrence and the contact. A published, active automation can start on the event and use its properties.
 
 ```php
 $result = $api->events()->record([
