@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/communiqate/communiqate-php/compare/v0.1.0...v0.2.0) (2026-12-08)
+
+
+### Features
+
+* record workspace conversion events ([#2](https://github.com/communiqate/communiqate-php/issues/2)) ([3a53633](https://github.com/communiqate/communiqate-php/commit/3a536337c3ab13264438179004fdc15de5fdcbeb))
+
 ## 0.1.0 (2026-11-24)
 
 
