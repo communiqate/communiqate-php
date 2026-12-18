@@ -209,6 +209,18 @@ foreach ($api->contacts()->iterate(['filter' => ['search' => 'Smith'], 'per_page
 }
 ```
 
+### Where a contact came from
+
+Each contact has an `origin`, set once when the contact is made and `null` when it is not known. Its `type` says how the contact came in, such as `inbound_message`, `form`, `booking_page`, `ad`, `import`, `manual` or `api`. `subject` names what made the contact, such as the form, import, channel or API key, with the name it had at that moment. `via` names the link, QR code, website widget or letter the person came through, and is `null` when they came directly. `utm_source`, `utm_medium`, `utm_campaign`, `referrer_host` and `occurred_at` describe how and when they arrived.
+
+```php
+foreach ($api->contacts()->iterate(['filter' => ['origin' => 'form,booking_page'], 'per_page' => 100]) as $contact) {
+    $campaign = $contact['origin']['utm_campaign'];
+}
+```
+
+Separate several origin types with commas, or pass `none` for contacts without a known origin.
+
 ### Errors and retries
 
 An `ApiException` exposes `status`, `errorCode`, field-level `errors` and `retryAfter`. Invalid local input raises `InvalidArgumentException`. cURL connection failures raise `NetworkException`. Channel eligibility, scopes and workspace-specific rules are enforced by the API.
@@ -252,7 +264,7 @@ try {
 http_response_code(204);
 ```
 
-The nine v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed`, `templates.deleted`, `form.submission.started` and `form.submission.completed`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
+The ten v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed`, `templates.deleted`, `form.submission.started`, `form.submission.completed` and `contacts.created`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
 
 `form.submission.started` arrives when a respondent gives a first answer and carries the answers saved so far. `form.submission.completed` arrives when the respondent finishes. Both carry the same submission `id`, its `form`, `status`, `answers` by `reference_id`, `variables`, `source`, `occurred_at` and the `contact`, which is `null` while the respondent is not known.
 
@@ -261,6 +273,8 @@ if ($delivery->event === WebhookEvent::FormSubmissionCompleted) {
     $answers = array_column($delivery->data['answers'], 'value', 'reference_id');
 }
 ```
+
+`contacts.created` arrives for every new contact, however it was made. It carries the `contact`, its `origin` as described under [Where a contact came from](#where-a-contact-came-from), or `null` when it is not known, and `occurred_at`. An import sends one event for each new contact, so expect bursts.
 
 ## Dependency injection
 
