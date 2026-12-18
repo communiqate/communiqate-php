@@ -100,6 +100,7 @@ final class ClientTest extends TestCase
     public static function pages(): iterable
     {
         yield 'number' => ['iterateContacts', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
+        yield 'website widgets' => ['iterateWebsiteWidgets', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'cursor' => ['iterateConversations', 'cursor', ['next_cursor' => 'abc+='], ['next_cursor' => null], 'abc+='];
     }
 

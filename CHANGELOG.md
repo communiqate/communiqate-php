@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- List website widgets and iterate through their pages with the `widgets:read` scope.
+
 ## [0.2.0](https://github.com/communiqate/communiqate-php/compare/v0.1.0...v0.2.0) (2026-12-08)
 
 

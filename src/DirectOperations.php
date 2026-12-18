@@ -12,6 +12,16 @@ trait DirectOperations
         return $this->events()->record($body, $idempotencyKey, $query);
     }
 
+    public function listWebsiteWidgets(array $query = []): array
+    {
+        return $this->websiteWidgets()->list($query);
+    }
+
+    public function iterateWebsiteWidgets(array $query = []): \Generator
+    {
+        return $this->websiteWidgets()->iterate($query);
+    }
+
     public function listChannels(array $query = []): array
     {
         return $this->channels()->list($query);
