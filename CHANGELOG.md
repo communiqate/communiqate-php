@@ -4,6 +4,13 @@
 
 - List website widgets and iterate through their pages with the `widgets:read` scope. Each result includes an `edit_url` for opening the widget in CommuniQate.
 
+## [0.3.0](https://github.com/communiqate/communiqate-php/compare/v0.2.0...v0.3.0) (2026-12-18)
+
+
+### Features
+
+* list website widgets and iterate through their pages ([#5](https://github.com/communiqate/communiqate-php/issues/5)) ([6071a51](https://github.com/communiqate/communiqate-php/commit/6071a51271f7bf0caa54767b28d7411c7f0974f6))
+
 ## [0.2.0](https://github.com/communiqate/communiqate-php/compare/v0.1.0...v0.2.0) (2026-12-08)
 
 
