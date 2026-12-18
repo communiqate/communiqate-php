@@ -153,6 +153,46 @@ trait DirectOperations
         return $this->files()->upload($filePath, $filename, $idempotencyKey, $query);
     }
 
+    public function listForms(array $query = []): array
+    {
+        return $this->forms()->list($query);
+    }
+
+    public function iterateForms(array $query = []): \Generator
+    {
+        return $this->forms()->iterate($query);
+    }
+
+    public function showForm(string $form, array $query = []): array
+    {
+        return $this->forms()->get($form, $query);
+    }
+
+    public function showFormStatistics(string $form, array $query = []): array
+    {
+        return $this->forms()->statistics($form, $query);
+    }
+
+    public function listFormSubmissions(string $form, array $query = []): array
+    {
+        return $this->forms()->listSubmissions($form, $query);
+    }
+
+    public function iterateFormSubmissions(string $form, array $query = []): \Generator
+    {
+        return $this->forms()->iterateSubmissions($form, $query);
+    }
+
+    public function showFormSubmission(string $form, string $submission, array $query = []): array
+    {
+        return $this->forms()->getSubmission($form, $submission, $query);
+    }
+
+    public function createFormLink(string $form, #[\SensitiveParameter] array $body, ?string $idempotencyKey = null, array $query = []): array
+    {
+        return $this->forms()->createLink($form, $body, $idempotencyKey, $query);
+    }
+
     public function listMetaFields(array $query = []): array
     {
         return $this->metaFields()->list($query);

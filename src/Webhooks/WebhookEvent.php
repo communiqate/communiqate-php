@@ -13,4 +13,6 @@ enum WebhookEvent: string
     case TemplatesStatusChanged = 'templates.status_changed';
     case TemplatesCategoryChanged = 'templates.category_changed';
     case TemplatesDeleted = 'templates.deleted';
+    case FormSubmissionStarted = 'form.submission.started';
+    case FormSubmissionCompleted = 'form.submission.completed';
 }
