@@ -11,6 +11,7 @@ final class EndpointCases
         return [
             'recordConversionEvent' => ['events', 'record', 'POST', '/{workspace}/events', 201],
             'listChannels' => ['channels', 'list', 'GET', '/{workspace}/channels', 200],
+            'listWebsiteWidgets' => ['websiteWidgets', 'list', 'GET', '/{workspace}/website-widgets', 200],
             'showChannel' => ['channels', 'get', 'GET', '/{workspace}/channels/{channel}', 200],
             'listContacts' => ['contacts', 'list', 'GET', '/{workspace}/contacts', 200],
             'createContact' => ['contacts', 'create', 'POST', '/{workspace}/contacts', 201],

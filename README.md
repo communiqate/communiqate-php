@@ -130,6 +130,21 @@ $api->sendOnChannel(ChannelType::Instagram, $instagramChannel, $instagramScopedI
 
 Use `ChannelType::Messenger` and a page-scoped user ID for Messenger. Both social channels reply to known contacts who wrote first. Their ordinary reply window is 24 hours. Instagram accepts up to 1,000 UTF-8 bytes of text and Messenger up to 2,000. Both also accept image, video, audio and document messages.
 
+## Select a website widget
+
+With `widgets:read`, list the workspace's website widgets and offer visitors only those that are available. Each item contains `id`, `workspace_id`, `name`, `type`, `available` and `edit_url`. Use `edit_url` in your admin interface to let signed-in workspace members edit the widget in CommuniQate. The types are `chat`, `whatsapp_callout`, `form` and `booking_page`.
+
+```php
+$choices = [];
+foreach ($api->websiteWidgets()->iterate(['per_page' => 100]) as $widget) {
+    if ($widget['available']) {
+        $choices[$widget['id']] = $widget['name'];
+    }
+}
+```
+
+Use `$api->listWebsiteWidgets(['page' => 1])` for one page or `$api->iterateWebsiteWidgets()` for all pages. Listing widgets leaves the publication settings unchanged.
+
 ## API resources
 
 See the [CommuniQate API reference](https://api.communiqate.nl/docs/workspaces-api/v1) for endpoint details.
@@ -137,6 +152,7 @@ See the [CommuniQate API reference](https://api.communiqate.nl/docs/workspaces-a
 | Client accessor | Methods | Scope family |
 | --- | --- | --- |
 | `channels()` | `list`, `iterate`, `get` | `channels:read` |
+| `websiteWidgets()` | `list`, `iterate` | `widgets:read` |
 | `contacts()` | `list`, `iterate`, `get`, `create`, `update`, `setMetaField`, `addToList`, `removeFromList` | `contacts:read/write` |
 | `events()` | `record` | `events:write` |
 | `conversations()` | `list`, `iterate`, `get`, `start`, `update` | `conversations:read/write` |

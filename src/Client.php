@@ -16,6 +16,7 @@ use CommuniQate\Workspaces\Resources\Files;
 use CommuniQate\Workspaces\Resources\Messages;
 use CommuniQate\Workspaces\Resources\MetaFields;
 use CommuniQate\Workspaces\Resources\Webhooks;
+use CommuniQate\Workspaces\Resources\WebsiteWidgets;
 use CommuniQate\Workspaces\Resources\WhatsAppAccounts;
 use CommuniQate\Workspaces\Resources\WhatsAppTemplates;
 use Psr\Http\Client\ClientInterface;
@@ -48,6 +49,11 @@ final class Client implements MessageSender
     public function channels(): Channels
     {
         return new Channels($this->connection);
+    }
+
+    public function websiteWidgets(): WebsiteWidgets
+    {
+        return new WebsiteWidgets($this->connection);
     }
 
     public function contacts(): Contacts
