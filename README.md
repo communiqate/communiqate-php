@@ -132,7 +132,7 @@ Use `ChannelType::Messenger` and a page-scoped user ID for Messenger. Both socia
 
 ## Select a website widget
 
-With `widgets:read`, list the workspace's website widgets and offer visitors only those that are available. Each item contains `id`, `workspace_id`, `name`, `type` and `available`. The types are `chat`, `whatsapp_callout`, `form` and `booking_page`.
+With `widgets:read`, list the workspace's website widgets and offer visitors only those that are available. Each item contains `id`, `workspace_id`, `name`, `type`, `available` and `edit_url`. Use `edit_url` in your admin interface to let signed-in workspace members edit the widget in CommuniQate. The types are `chat`, `whatsapp_callout`, `form` and `booking_page`.
 
 ```php
 $choices = [];

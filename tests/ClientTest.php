@@ -97,6 +97,19 @@ final class ClientTest extends TestCase
         }
     }
 
+    public function testWidgetIteratorPreservesEditLinkWithoutFollowingIt(): void
+    {
+        $url = 'https://app.communiqate.nl/workspace/example/website-widgets/019ad5a2-7740-7080-9dd8-47a000000002/edit';
+        $client = $this->client(new Response(200, [], json_encode([
+            'data' => [['edit_url' => $url]],
+            'meta' => ['current_page' => 1],
+            'links' => ['next' => null],
+        ])));
+
+        self::assertSame([['edit_url' => $url]], iterator_to_array($client->websiteWidgets()->iterate()));
+        self::assertCount(1, $this->history);
+    }
+
     public static function pages(): iterable
     {
         yield 'number' => ['iterateContacts', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
