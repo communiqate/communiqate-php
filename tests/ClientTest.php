@@ -62,6 +62,7 @@ final class ClientTest extends TestCase
                 'createMetaField' => ['name' => 'Order', 'type' => 'text'],
                 'createWebhookEndpoint' => ['delivery_url' => 'https://example.org/events', 'events' => [['event' => 'messages.inbound', 'version' => 'v1']]],
                 'createMessageTemplate' => ['name' => 'news', 'language' => 'en', 'category' => 'utility', 'components' => [['type' => 'body', 'text' => 'Update']]],
+                'createFormLink' => ['contact_id' => self::WORKSPACE_ID],
                 'createContact', 'updateContact' => ['email' => 'a@example.com'],
                 'updateMessageTemplate' => ['name' => 'news'],
                 'updateWebhookEndpoint' => ['is_enabled' => false],
@@ -114,6 +115,7 @@ final class ClientTest extends TestCase
     {
         yield 'number' => ['iterateContacts', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'website widgets' => ['iterateWebsiteWidgets', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
+        yield 'forms' => ['iterateForms', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'cursor' => ['iterateConversations', 'cursor', ['next_cursor' => 'abc+='], ['next_cursor' => null], 'abc+='];
     }
 
@@ -129,6 +131,24 @@ final class ClientTest extends TestCase
         self::assertSame('api.communiqate.nl', $uri->getHost());
         parse_str($uri->getQuery(), $query);
         self::assertSame(['per_page' => '17', 'filter' => ['search' => 'Anne & Jan'], 'sort' => '-created_at', $key => $token], $query);
+    }
+
+    public function testFormSubmissionsFollowTheCursorWithinTheirForm(): void
+    {
+        $page = fn ($id, $next) => new Response(200, [], json_encode(['data' => [['id' => $id]], 'meta' => ['next_cursor' => $next], 'links' => ['next' => $next === null ? null : 'https://untrusted.example/']]));
+        $client = $this->client($page('a', 'abc+='), $page('b', null));
+        $rows = $client->forms()->iterateSubmissions('form-1', ['filter' => ['status' => 'started'], 'include' => 'contact']);
+        self::assertSame([['id' => 'a'], ['id' => 'b']], iterator_to_array($rows));
+        $uri = $this->history[1]['request']->getUri();
+        self::assertSame(['api.communiqate.nl', '/workspaces/v1/'.self::WORKSPACE_ID.'/forms/form-1/submissions'], [$uri->getHost(), $uri->getPath()]);
+        parse_str($uri->getQuery(), $query);
+        self::assertSame(['filter' => ['status' => 'started'], 'include' => 'contact', 'cursor' => 'abc+='], $query);
+    }
+
+    public function testFormLinkRequiresAContactBeforeHttp(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->client()->createFormLink('form', []);
     }
 
     public function testResourceIdRequiresAStringInStrictCode(): void

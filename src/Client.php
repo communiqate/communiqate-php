@@ -13,6 +13,7 @@ use CommuniQate\Workspaces\Resources\Conversations;
 use CommuniQate\Workspaces\Resources\EmailTemplates;
 use CommuniQate\Workspaces\Resources\Events;
 use CommuniQate\Workspaces\Resources\Files;
+use CommuniQate\Workspaces\Resources\Forms;
 use CommuniQate\Workspaces\Resources\Messages;
 use CommuniQate\Workspaces\Resources\MetaFields;
 use CommuniQate\Workspaces\Resources\Webhooks;
@@ -84,6 +85,11 @@ final class Client implements MessageSender
     public function files(): Files
     {
         return new Files($this->connection);
+    }
+
+    public function forms(): Forms
+    {
+        return new Forms($this->connection);
     }
 
     public function metaFields(): MetaFields

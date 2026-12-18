@@ -145,6 +145,40 @@ foreach ($api->websiteWidgets()->iterate(['per_page' => 100]) as $widget) {
 
 Use `$api->listWebsiteWidgets(['page' => 1])` for one page or `$api->iterateWebsiteWidgets()` for all pages. Listing widgets leaves the publication settings unchanged.
 
+## Read forms and their submissions
+
+Reading forms needs the Forms module on the workspace and a key with `forms:read`. A single form lists the questions and calculated variables of its latest version. Each answer in a submission names its question by `reference_id`, which stays the same when the form changes.
+
+```php
+$form = $api->forms()->get($formId);
+$questions = array_column($form['questions'], 'title', 'reference_id');
+
+foreach ($api->forms()->iterateSubmissions($formId, [
+    'filter' => ['submitted_after' => '2026-12-01T00:00:00Z'],
+    'include' => 'contact',
+    'per_page' => 100,
+]) as $submission) {
+    $answers = array_column($submission['answers'], 'text', 'reference_id');
+    // $submission['contact'] is null when the respondent is not known.
+}
+```
+
+Submissions arrive latest finished first, in cursor pages. Pass `'filter' => ['status' => 'started']` for submissions that were begun but not finished, or `contact_id` in the filter for one contact. An answer's `value` holds the stored answer, such as an option ID or a list of upload IDs, and its `text` the readable version. Option IDs change with every form version, so read a chosen option from `text`. Embedding the contact with `include=contact` also requires `contacts:read`. Use `$api->forms()->getSubmission($formId, $submissionId)` for one submission, finished or not.
+
+`$api->forms()->list()` returns pages of forms by name, each with its public link and number of finished submissions. Filter with `search`, `active` or `archived`. For views, starts, finished submissions and per-question drop-off over whole days in the workspace's timezone, call `$api->forms()->statistics($formId, ['filter' => ['from' => '2026-12-01', 'until' => '2026-12-31']])`. Without dates the period is the last 30 days. A period covers at most 366 days.
+
+### Send a personal form link
+
+Whoever opens a personal link fills in the form as that contact, without a code by email, and the answers are stored with the contact. Creating a link needs `forms:write` and, like every write, the API & webhooks module.
+
+```php
+$link = $api->forms()->createLink($formId, ['contact_id' => $contactId], idempotencyKey: 'order-1042-feedback-link');
+$url = $link['url'];
+$expiresAt = $link['expires_at']; // Null when the link does not expire.
+```
+
+Each call creates a new link. The form's settings determine how long a personal link works.
+
 ## API resources
 
 See the [CommuniQate API reference](https://api.communiqate.nl/docs/workspaces-api/v1) for endpoint details.
@@ -158,6 +192,7 @@ See the [CommuniQate API reference](https://api.communiqate.nl/docs/workspaces-a
 | `conversations()` | `list`, `iterate`, `get`, `start`, `update` | `conversations:read/write` |
 | `messages()` | `list`, `iterate`, `get`, `send`, `typingIndicator`, legacy `sendInConversation` | `messages:read/write` |
 | `files()` | `upload` | `messages:write` |
+| `forms()` | `list`, `iterate`, `get`, `statistics`, `listSubmissions`, `iterateSubmissions`, `getSubmission`, `createLink` | `forms:read/write` |
 | `metaFields()` | `list`, `iterate`, `get`, `create`, `update`, `delete` | `meta_fields:read/write` |
 | `emailTemplates()` | `list`, `iterate`, `get` | `templates:read` |
 | `whatsAppAccounts()` | `list`, `iterate`, `get` | `channels:read` |
@@ -166,13 +201,25 @@ See the [CommuniQate API reference](https://api.communiqate.nl/docs/workspaces-a
 
 Each resource documents the exact scope on the method. A write scope includes read access for the same family. Following a file preview or download URL requires `files:read`. Existing direct methods such as `listContacts()` and `sendMessage()` remain available.
 
-`list()` returns one page with `data`, `meta` and `links`. Use `iterate()` for a lazy stream that preserves filters, sort and includes. Conversations and messages use cursors. Other lists use page numbers. The API caps `per_page` at 100.
+`list()` returns one page with `data`, `meta` and `links`. Use `iterate()` for a lazy stream that preserves filters, sort and includes. Conversations, messages and form submissions use cursors. Other lists use page numbers. The API caps `per_page` at 100.
 
 ```php
 foreach ($api->contacts()->iterate(['filter' => ['search' => 'Smith'], 'per_page' => 100]) as $contact) {
     // Process one contact.
 }
 ```
+
+### Where a contact came from
+
+Each contact has an `origin`, set once when the contact is made and `null` when it is not known. Its `type` says how the contact came in, such as `inbound_message`, `form`, `booking_page`, `ad`, `import`, `manual` or `api`. `subject` names what made the contact, such as the form, import, channel or API key, with the name it had at that moment. `via` names the link, QR code, website widget or letter the person came through, and is `null` when they came directly. `utm_source`, `utm_medium`, `utm_campaign`, `referrer_host` and `occurred_at` describe how and when they arrived.
+
+```php
+foreach ($api->contacts()->iterate(['filter' => ['origin' => 'form,booking_page'], 'per_page' => 100]) as $contact) {
+    $campaign = $contact['origin']['utm_campaign'];
+}
+```
+
+Separate several origin types with commas, or pass `none` for contacts without a known origin.
 
 ### Errors and retries
 
@@ -217,7 +264,17 @@ try {
 http_response_code(204);
 ```
 
-The seven v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed` and `templates.deleted`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
+The ten v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed`, `templates.deleted`, `form.submission.started`, `form.submission.completed` and `contacts.created`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
+
+`form.submission.started` arrives when a respondent gives a first answer and carries the answers saved so far. `form.submission.completed` arrives when the respondent finishes. Both carry the same submission `id`, its `form`, `status`, `answers` by `reference_id`, `variables`, `source`, `occurred_at` and the `contact`, which is `null` while the respondent is not known.
+
+```php
+if ($delivery->event === WebhookEvent::FormSubmissionCompleted) {
+    $answers = array_column($delivery->data['answers'], 'value', 'reference_id');
+}
+```
+
+`contacts.created` arrives for every new contact, however it was made. It carries the `contact`, its `origin` as described under [Where a contact came from](#where-a-contact-came-from), or `null` when it is not known, and `occurred_at`. An import sends one event for each new contact, so expect bursts.
 
 ## Dependency injection
 
