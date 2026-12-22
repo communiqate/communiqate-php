@@ -145,6 +145,26 @@ foreach ($api->websiteWidgets()->iterate(['per_page' => 100]) as $widget) {
 
 Use `$api->listWebsiteWidgets(['page' => 1])` for one page or `$api->iterateWebsiteWidgets()` for all pages. Listing widgets leaves the publication settings unchanged.
 
+## Label a conversation
+
+Labels belong to the workspace. List them with a key that has `conversations:read`; creating one and putting it on a conversation needs `conversations:write`. A label needs a `name` of at most 20 characters, unique within the workspace, and a hexadecimal `color`.
+
+```php
+$label = $api->conversationLabels()->create(
+    ['name' => 'Quote sent', 'color' => '#0d9488'],
+    idempotencyKey: 'label-quote-sent',
+);
+
+$conversation = $api->conversations()->get($conversationId, ['include' => 'labels']);
+$labelIds = array_column($conversation['labels'], 'id');
+
+$api->conversations()->update($conversationId, [
+    'label_ids' => array_values(array_unique([...$labelIds, $label['id']])),
+]);
+```
+
+`label_ids` replaces every label on the conversation, so send the complete list. Pass `'filter' => ['archived' => '0']` to `list()` or `iterate()` to leave out labels archived in the app. Every conversation also has an `inbox_url` that opens it in the CommuniQate inbox, for a signed-in team member who may see the conversation.
+
 ## Read forms and their submissions
 
 Reading forms needs the Forms module on the workspace and a key with `forms:read`. A single form lists the questions and calculated variables of its latest version. Each answer in a submission names its question by `reference_id`, which stays the same when the form changes.
@@ -190,6 +210,7 @@ See the [CommuniQate API reference](https://api.communiqate.nl/docs/workspaces-a
 | `contacts()` | `list`, `iterate`, `get`, `create`, `update`, `setMetaField`, `addToList`, `removeFromList` | `contacts:read/write` |
 | `events()` | `record` | `events:write` |
 | `conversations()` | `list`, `iterate`, `get`, `start`, `update` | `conversations:read/write` |
+| `conversationLabels()` | `list`, `iterate`, `get`, `create` | `conversations:read/write` |
 | `messages()` | `list`, `iterate`, `get`, `send`, `typingIndicator`, legacy `sendInConversation` | `messages:read/write` |
 | `files()` | `upload` | `messages:write` |
 | `forms()` | `list`, `iterate`, `get`, `statistics`, `listSubmissions`, `iterateSubmissions`, `getSubmission`, `createLink` | `forms:read/write` |
@@ -264,7 +285,7 @@ try {
 http_response_code(204);
 ```
 
-The ten v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed`, `templates.deleted`, `form.submission.started`, `form.submission.completed` and `contacts.created`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
+The fourteen v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed`, `templates.deleted`, `form.submission.started`, `form.submission.completed`, `contacts.created`, `conversations.closed`, `conversations.reopened`, `conversations.assigned` and `conversations.labels_changed`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
 
 `form.submission.started` arrives when a respondent gives a first answer and carries the answers saved so far. `form.submission.completed` arrives when the respondent finishes. Both carry the same submission `id`, its `form`, `status`, `answers` by `reference_id`, `variables`, `source`, `occurred_at` and the `contact`, which is `null` while the respondent is not known.
 
@@ -275,6 +296,8 @@ if ($delivery->event === WebhookEvent::FormSubmissionCompleted) {
 ```
 
 `contacts.created` arrives for every new contact, however it was made. It carries the `contact`, its `origin` as described under [Where a contact came from](#where-a-contact-came-from), or `null` when it is not known, and `occurred_at`. An import sends one event for each new contact, so expect bursts.
+
+The `conversations.*` events carry the `conversation` as it is after the change, with its `channel`, `contact`, `closed` state, `labels`, assigned `operators` and `inbox_url`, and `occurred_at`. `conversations.labels_changed` also lists the labels that were `added` and `removed`. Changes made through the API send an event too, so compare before writing back to avoid a loop.
 
 ## Dependency injection
 

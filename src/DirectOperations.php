@@ -103,6 +103,26 @@ trait DirectOperations
     }
 
     /** @deprecated Use sendMessage() with an explicit recipient. */
+    public function listConversationLabels(array $query = []): array
+    {
+        return $this->conversationLabels()->list($query);
+    }
+
+    public function iterateConversationLabels(array $query = []): \Generator
+    {
+        return $this->conversationLabels()->iterate($query);
+    }
+
+    public function showConversationLabel(string $conversationLabel, array $query = []): array
+    {
+        return $this->conversationLabels()->get($conversationLabel, $query);
+    }
+
+    public function createConversationLabel(#[\SensitiveParameter] array $body, ?string $idempotencyKey = null, array $query = []): array
+    {
+        return $this->conversationLabels()->create($body, $idempotencyKey, $query);
+    }
+
     public function sendConversationMessage(string $conversation, #[\SensitiveParameter] array $body, ?string $idempotencyKey = null, array $query = []): array
     {
         return $this->messages()->sendInConversation($conversation, $body, $idempotencyKey, $query);

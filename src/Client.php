@@ -9,6 +9,7 @@ use CommuniQate\Workspaces\Http\Connection;
 use CommuniQate\Workspaces\Http\Transport;
 use CommuniQate\Workspaces\Resources\Channels;
 use CommuniQate\Workspaces\Resources\Contacts;
+use CommuniQate\Workspaces\Resources\ConversationLabels;
 use CommuniQate\Workspaces\Resources\Conversations;
 use CommuniQate\Workspaces\Resources\EmailTemplates;
 use CommuniQate\Workspaces\Resources\Events;
@@ -70,6 +71,11 @@ final class Client implements MessageSender
     public function messages(): Messages
     {
         return new Messages($this->connection);
+    }
+
+    public function conversationLabels(): ConversationLabels
+    {
+        return new ConversationLabels($this->connection);
     }
 
     public function emailTemplates(): EmailTemplates
