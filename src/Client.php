@@ -6,6 +6,7 @@ namespace CommuniQate\Workspaces;
 
 use CommuniQate\Workspaces\Contracts\MessageSender;
 use CommuniQate\Workspaces\Http\Connection;
+use CommuniQate\Workspaces\Http\Response;
 use CommuniQate\Workspaces\Http\Transport;
 use CommuniQate\Workspaces\Resources\Channels;
 use CommuniQate\Workspaces\Resources\Contacts;
@@ -45,6 +46,18 @@ final class Client implements MessageSender
     {
         $client = clone $this;
         $client->connection = $this->connection->forWorkspace($workspace, $apiKey);
+        return $client;
+    }
+
+    /**
+     * Get a client that calls the function after every response, including errors and each page of an iteration.
+     *
+     * @param callable(Response): mixed $listener
+     */
+    public function onResponse(callable $listener): self
+    {
+        $client = clone $this;
+        $client->connection = $this->connection->onResponse($listener(...));
         return $client;
     }
 

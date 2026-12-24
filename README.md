@@ -242,6 +242,26 @@ foreach ($api->contacts()->iterate(['filter' => ['origin' => 'form,booking_page'
 
 Separate several origin types with commas, or pass `none` for contacts without a known origin.
 
+### Read the response headers
+
+Methods return the response body. To read the headers as well, give the client a function. It is called after every response, including errors and each page of an iteration:
+
+```php
+use CommuniQate\Workspaces\Http\Response;
+
+$api = $api->onResponse(function (Response $response): void {
+    $endsAt = $response->header('X-Access-Ends-At');
+
+    if ($endsAt !== null) {
+        error_log("CommuniQate API access ends at $endsAt.");
+    }
+});
+```
+
+`X-Access-Ends-At` announces that API access is about to end, for example because of an unpaid invoice. Its value is an ISO 8601 time in UTC. `header()` ignores case and returns `null` when the response does not have the header. `status` and `body` are available too.
+
+`onResponse()` returns a new client and leaves the original unchanged. A client you derive from it with `forWorkspace()` keeps the function. An exception thrown in the function reaches the code that made the request, although the API may already have handled that request.
+
 ### Errors and retries
 
 An `ApiException` exposes `status`, `errorCode`, field-level `errors` and `retryAfter`. Invalid local input raises `InvalidArgumentException`. cURL connection failures raise `NetworkException`. Channel eligibility, scopes and workspace-specific rules are enforced by the API.
