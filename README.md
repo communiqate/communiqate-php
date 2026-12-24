@@ -246,6 +246,24 @@ Separate several origin types with commas, or pass `none` for contacts without a
 
 An `ApiException` exposes `status`, `errorCode`, field-level `errors` and `retryAfter`. Invalid local input raises `InvalidArgumentException`. cURL connection failures raise `NetworkException`. Channel eligibility, scopes and workspace-specific rules are enforced by the API.
 
+A phone number belongs to one contact in a workspace. When another contact already has it, `contactId` is the ID of that contact:
+
+```php
+use CommuniQate\Workspaces\Exception\ApiException;
+
+try {
+    $contact = $api->contacts()->create($details);
+} catch (ApiException $e) {
+    if ($e->contactId === null) {
+        throw $e;
+    }
+
+    $contact = $api->contacts()->update($e->contactId, $details);
+}
+```
+
+An email address does not have to be unique, so creating a contact with an address that already exists adds a second contact.
+
 Every POST accepts `idempotencyKey`. Persist one key per intended operation. If a request times out, retry with the same path, key and body within 24 hours. A conflict can mean the original request is still running. After `idempotency_attempt_failed`, check the outcome before issuing another write.
 
 ## Receiving webhooks

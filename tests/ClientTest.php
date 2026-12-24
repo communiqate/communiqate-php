@@ -179,6 +179,20 @@ final class ClientTest extends TestCase
         self::assertCount(2, $this->history);
     }
 
+    public function testErrorNamesTheContactThatHasThePhoneNumber(): void
+    {
+        $client = $this->client(new Response(422, [], json_encode(['error' => ['message' => 'Taken', 'code' => 'validation_failed', 'errors' => ['phone' => ['Taken']], 'contact_id' => 'contact']])),
+            new Response(422, [], '{"error":{"message":"Invalid","code":"validation_failed","errors":{"email":["Invalid"]}}}'));
+        foreach (['contact', null] as $contactId) {
+            try {
+                $client->contacts()->create(['phone' => '+31612345678']);
+                self::fail();
+            } catch (ApiException $e) {
+                self::assertSame(['validation_failed', $contactId], [$e->errorCode, $e->contactId]);
+            }
+        }
+    }
+
     public static function invalidMail(): iterable
     {
         yield 'HTML requires subject' => [['html' => '<b>x</b>']];
