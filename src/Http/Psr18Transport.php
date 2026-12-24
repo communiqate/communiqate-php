@@ -27,6 +27,11 @@ final readonly class Psr18Transport implements Transport
             $headers['Content-Type'] = 'multipart/form-data; boundary='.$body->getBoundary();
         }
         $response = $this->client->sendRequest(new Request($method, $url, $headers, $body));
-        return new Response($response->getStatusCode(), (string) $response->getBody(), $response->getHeaderLine('Retry-After'));
+        return new Response(
+            $response->getStatusCode(),
+            (string) $response->getBody(),
+            $response->getHeaderLine('Retry-After'),
+            array_map(static fn (array $values): string => implode(', ', $values), $response->getHeaders()),
+        );
     }
 }
