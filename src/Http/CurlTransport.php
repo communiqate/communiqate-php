@@ -19,7 +19,7 @@ final class CurlTransport implements Transport
         foreach ($headers as $name => $value) {
             $lines[] = "$name: $value";
         }
-        $retryAfter = '';
+        $received = [];
         $options = [
             CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_HTTPHEADER => $lines,
@@ -27,9 +27,13 @@ final class CurlTransport implements Transport
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => 30,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$retryAfter): int {
-                if (str_starts_with(strtolower($line), 'retry-after:')) {
-                    $retryAfter = trim(substr($line, strlen('retry-after:')));
+            CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$received): int {
+                if (str_starts_with($line, 'HTTP/')) {
+                    $received = [];
+                } elseif (str_contains($line, ':')) {
+                    [$name, $value] = explode(':', $line, 2);
+                    $name = strtolower(trim($name));
+                    $received[$name] = isset($received[$name]) ? $received[$name].', '.trim($value) : trim($value);
                 }
                 return strlen($line);
             },
@@ -44,6 +48,6 @@ final class CurlTransport implements Transport
         if ($result === false) {
             throw new NetworkException(curl_error($request), curl_errno($request));
         }
-        return new Response(curl_getinfo($request, CURLINFO_RESPONSE_CODE), $result, $retryAfter);
+        return new Response(curl_getinfo($request, CURLINFO_RESPONSE_CODE), $result, $received['retry-after'] ?? '', $received);
     }
 }

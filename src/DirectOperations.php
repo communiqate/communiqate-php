@@ -77,6 +77,16 @@ trait DirectOperations
         $this->contacts()->removeFromList($contact, $contactList, $query);
     }
 
+    public function listContactLists(array $query = []): array
+    {
+        return $this->contactLists()->list($query);
+    }
+
+    public function iterateContactLists(array $query = []): \Generator
+    {
+        return $this->contactLists()->iterate($query);
+    }
+
     public function listConversations(array $query = []): array
     {
         return $this->conversations()->list($query);
@@ -121,6 +131,16 @@ trait DirectOperations
     public function createConversationLabel(#[\SensitiveParameter] array $body, ?string $idempotencyKey = null, array $query = []): array
     {
         return $this->conversationLabels()->create($body, $idempotencyKey, $query);
+    }
+
+    public function listMembers(array $query = []): array
+    {
+        return $this->members()->list($query);
+    }
+
+    public function iterateMembers(array $query = []): \Generator
+    {
+        return $this->members()->iterate($query);
     }
 
     public function sendConversationMessage(string $conversation, #[\SensitiveParameter] array $body, ?string $idempotencyKey = null, array $query = []): array

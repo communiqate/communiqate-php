@@ -6,8 +6,10 @@ namespace CommuniQate\Workspaces;
 
 use CommuniQate\Workspaces\Contracts\MessageSender;
 use CommuniQate\Workspaces\Http\Connection;
+use CommuniQate\Workspaces\Http\Response;
 use CommuniQate\Workspaces\Http\Transport;
 use CommuniQate\Workspaces\Resources\Channels;
+use CommuniQate\Workspaces\Resources\ContactLists;
 use CommuniQate\Workspaces\Resources\Contacts;
 use CommuniQate\Workspaces\Resources\ConversationLabels;
 use CommuniQate\Workspaces\Resources\Conversations;
@@ -15,6 +17,7 @@ use CommuniQate\Workspaces\Resources\EmailTemplates;
 use CommuniQate\Workspaces\Resources\Events;
 use CommuniQate\Workspaces\Resources\Files;
 use CommuniQate\Workspaces\Resources\Forms;
+use CommuniQate\Workspaces\Resources\Members;
 use CommuniQate\Workspaces\Resources\Messages;
 use CommuniQate\Workspaces\Resources\MetaFields;
 use CommuniQate\Workspaces\Resources\Webhooks;
@@ -48,6 +51,18 @@ final class Client implements MessageSender
         return $client;
     }
 
+    /**
+     * Get a client that calls the function after every response, including errors and each page of an iteration.
+     *
+     * @param callable(Response): mixed $listener
+     */
+    public function onResponse(callable $listener): self
+    {
+        $client = clone $this;
+        $client->connection = $this->connection->onResponse($listener(...));
+        return $client;
+    }
+
     public function channels(): Channels
     {
         return new Channels($this->connection);
@@ -63,6 +78,11 @@ final class Client implements MessageSender
         return new Contacts($this->connection);
     }
 
+    public function contactLists(): ContactLists
+    {
+        return new ContactLists($this->connection);
+    }
+
     public function conversations(): Conversations
     {
         return new Conversations($this->connection);
@@ -76,6 +96,11 @@ final class Client implements MessageSender
     public function conversationLabels(): ConversationLabels
     {
         return new ConversationLabels($this->connection);
+    }
+
+    public function members(): Members
+    {
+        return new Members($this->connection);
     }
 
     public function emailTemplates(): EmailTemplates

@@ -27,9 +27,9 @@ final class WebhookVerifier
 
         $payload = json_decode($rawBody, true, flags: JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
         $metadata = $payload['metadata'] ?? null;
-        $event = is_string($payload['event'] ?? null) ? WebhookEvent::tryFrom($payload['event']) : null;
+        $eventName = $payload['event'] ?? null;
 
-        if ($event === null || ($payload['version'] ?? null) !== 'v1'
+        if (!is_string($eventName) || $eventName === '' || ($payload['version'] ?? null) !== 'v1'
             || !is_array($payload['data'] ?? null) || !is_array($metadata)
             || !is_string($payload['id'] ?? null) || $payload['id'] === ''
             || !is_string($metadata['workspace_id'] ?? null) || $metadata['workspace_id'] === ''
@@ -38,7 +38,9 @@ final class WebhookVerifier
             throw new UnexpectedValueException('Invalid or unsupported CommuniQate webhook envelope.');
         }
 
-        return new WebhookDelivery($payload['id'], $event, $payload['version'], $payload['data'],
-            $metadata['workspace_id'], $metadata['subscription_id'], $metadata['is_test'] ?? false);
+        // An event that is newer than this SDK is a valid delivery. Turning it away would count as a
+        // failed attempt, and enough of those pause the endpoint for every other event too.
+        return new WebhookDelivery($payload['id'], WebhookEvent::tryFrom($eventName), $payload['version'], $payload['data'],
+            $metadata['workspace_id'], $metadata['subscription_id'], $metadata['is_test'] ?? false, $eventName);
     }
 }

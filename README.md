@@ -165,6 +165,35 @@ $api->conversations()->update($conversationId, [
 
 `label_ids` replaces every label on the conversation, so send the complete list. Pass `'filter' => ['archived' => '0']` to `list()` or `iterate()` to leave out labels archived in the app. Every conversation also has an `inbox_url` that opens it in the CommuniQate inbox, for a signed-in team member who may see the conversation.
 
+## Assign a conversation
+
+List the members of the workspace with a key that has `conversations:read`. Each member has an `id`, a `name` and an `email`, so you can match them to the users in your own application. Assigning needs `conversations:write`.
+
+```php
+$members = $api->members()->list(['filter' => ['search' => 'sanne@example.com']]);
+
+$api->conversations()->update($conversationId, [
+    'operator_ids' => array_column($members['data'], 'id'),
+]);
+```
+
+`operator_ids` replaces everyone assigned to the conversation, and an empty list unassigns them all. You can only assign members who are allowed to see the conversation.
+
+## Put a contact in a list
+
+Reading contact lists needs `contacts:read`; adding or removing a contact needs `contacts:write`.
+
+```php
+$lists = array_column(iterator_to_array($api->contactLists()->iterate(['per_page' => 100]), false), 'id', 'name');
+
+$api->contacts()->addToList($contactId, $lists['Newsletter']);
+
+$contact = $api->contacts()->get($contactId, ['include' => 'lists']);
+$names = array_column($contact['lists'], 'name');
+```
+
+Each list also has a `description` and a `contacts_count`. Pass `'filter' => ['archived' => '0']` to leave out lists archived in the app, and `'filter' => ['in_list' => $listId]` to `contacts()->iterate()` for the contacts of a list.
+
 ## Read forms and their submissions
 
 Reading forms needs the Forms module on the workspace and a key with `forms:read`. A single form lists the questions and calculated variables of its latest version. Each answer in a submission names its question by `reference_id`, which stays the same when the form changes.
@@ -208,9 +237,11 @@ See the [CommuniQate API reference](https://api.communiqate.nl/docs/workspaces-a
 | `channels()` | `list`, `iterate`, `get` | `channels:read` |
 | `websiteWidgets()` | `list`, `iterate` | `widgets:read` |
 | `contacts()` | `list`, `iterate`, `get`, `create`, `update`, `setMetaField`, `addToList`, `removeFromList` | `contacts:read/write` |
+| `contactLists()` | `list`, `iterate` | `contacts:read` |
 | `events()` | `record` | `events:write` |
 | `conversations()` | `list`, `iterate`, `get`, `start`, `update` | `conversations:read/write` |
 | `conversationLabels()` | `list`, `iterate`, `get`, `create` | `conversations:read/write` |
+| `members()` | `list`, `iterate` | `conversations:read` |
 | `messages()` | `list`, `iterate`, `get`, `send`, `typingIndicator`, legacy `sendInConversation` | `messages:read/write` |
 | `files()` | `upload` | `messages:write` |
 | `forms()` | `list`, `iterate`, `get`, `statistics`, `listSubmissions`, `iterateSubmissions`, `getSubmission`, `createLink` | `forms:read/write` |
@@ -242,9 +273,47 @@ foreach ($api->contacts()->iterate(['filter' => ['origin' => 'form,booking_page'
 
 Separate several origin types with commas, or pass `none` for contacts without a known origin.
 
+### Read the response headers
+
+Methods return the response body. To read the headers as well, give the client a function. It is called after every response, including errors and each page of an iteration:
+
+```php
+use CommuniQate\Workspaces\Http\Response;
+
+$api = $api->onResponse(function (Response $response): void {
+    $endsAt = $response->header('X-Access-Ends-At');
+
+    if ($endsAt !== null) {
+        error_log("CommuniQate API access ends at $endsAt.");
+    }
+});
+```
+
+`X-Access-Ends-At` announces that API access is about to end, for example because of an unpaid invoice. Its value is an ISO 8601 time in UTC. `header()` ignores case and returns `null` when the response does not have the header. `status` and `body` are available too.
+
+`onResponse()` returns a new client and leaves the original unchanged. A client you derive from it with `forWorkspace()` keeps the function. An exception thrown in the function reaches the code that made the request, although the API may already have handled that request.
+
 ### Errors and retries
 
 An `ApiException` exposes `status`, `errorCode`, field-level `errors` and `retryAfter`. Invalid local input raises `InvalidArgumentException`. cURL connection failures raise `NetworkException`. Channel eligibility, scopes and workspace-specific rules are enforced by the API.
+
+A phone number belongs to one contact in a workspace. When another contact already has it, `contactId` is the ID of that contact:
+
+```php
+use CommuniQate\Workspaces\Exception\ApiException;
+
+try {
+    $contact = $api->contacts()->create($details);
+} catch (ApiException $e) {
+    if ($e->contactId === null) {
+        throw $e;
+    }
+
+    $contact = $api->contacts()->update($e->contactId, $details);
+}
+```
+
+An email address does not have to be unique, so creating a contact with an address that already exists adds a second contact.
 
 Every POST accepts `idempotencyKey`. Persist one key per intended operation. If a request times out, retry with the same path, key and body within 24 hours. A conflict can mean the original request is still running. After `idempotency_attempt_failed`, check the outcome before issuing another write.
 
@@ -286,6 +355,8 @@ http_response_code(204);
 ```
 
 The sixteen v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed`, `templates.deleted`, `form.submission.started`, `form.submission.completed`, `contacts.created`, `contacts.deleted`, `contacts.merged`, `conversations.closed`, `conversations.reopened`, `conversations.assigned` and `conversations.labels_changed`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
+
+An event that is newer than your version of the SDK is accepted too: `$delivery->event` is then `null` and `$delivery->eventName` holds its name. Answer with a `2xx` status for events you do not use. A rejected delivery counts as a failed attempt, and an endpoint that keeps rejecting is paused for all its events.
 
 `form.submission.started` arrives when a respondent gives a first answer and carries the answers saved so far. `form.submission.completed` arrives when the respondent finishes. Both carry the same submission `id`, its `form`, `status`, `answers` by `reference_id`, `variables`, `source`, `occurred_at` and the `contact`, which is `null` while the respondent is not known.
 

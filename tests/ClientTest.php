@@ -117,6 +117,8 @@ final class ClientTest extends TestCase
         yield 'number' => ['iterateContacts', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'website widgets' => ['iterateWebsiteWidgets', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'forms' => ['iterateForms', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
+        yield 'contact lists' => ['iterateContactLists', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
+        yield 'members' => ['iterateMembers', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'conversation labels' => ['iterateConversationLabels', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'cursor' => ['iterateConversations', 'cursor', ['next_cursor' => 'abc+='], ['next_cursor' => null], 'abc+='];
     }
@@ -177,6 +179,20 @@ final class ClientTest extends TestCase
             self::assertSame([429, 'rate_limited', '30'], [$e->status, $e->errorCode, $e->retryAfter]);
         }
         self::assertCount(2, $this->history);
+    }
+
+    public function testErrorNamesTheContactThatHasThePhoneNumber(): void
+    {
+        $client = $this->client(new Response(422, [], json_encode(['error' => ['message' => 'Taken', 'code' => 'validation_failed', 'errors' => ['phone' => ['Taken']], 'contact_id' => 'contact']])),
+            new Response(422, [], '{"error":{"message":"Invalid","code":"validation_failed","errors":{"email":["Invalid"]}}}'));
+        foreach (['contact', null] as $contactId) {
+            try {
+                $client->contacts()->create(['phone' => '+31612345678']);
+                self::fail();
+            } catch (ApiException $e) {
+                self::assertSame(['validation_failed', $contactId], [$e->errorCode, $e->contactId]);
+            }
+        }
     }
 
     public static function invalidMail(): iterable
