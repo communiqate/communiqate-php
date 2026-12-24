@@ -165,6 +165,35 @@ $api->conversations()->update($conversationId, [
 
 `label_ids` replaces every label on the conversation, so send the complete list. Pass `'filter' => ['archived' => '0']` to `list()` or `iterate()` to leave out labels archived in the app. Every conversation also has an `inbox_url` that opens it in the CommuniQate inbox, for a signed-in team member who may see the conversation.
 
+## Assign a conversation
+
+List the members of the workspace with a key that has `conversations:read`. Each member has an `id`, a `name` and an `email`, so you can match them to the users in your own application. Assigning needs `conversations:write`.
+
+```php
+$members = $api->members()->list(['filter' => ['search' => 'sanne@example.com']]);
+
+$api->conversations()->update($conversationId, [
+    'operator_ids' => array_column($members['data'], 'id'),
+]);
+```
+
+`operator_ids` replaces everyone assigned to the conversation, and an empty list unassigns them all. You can only assign members who are allowed to see the conversation.
+
+## Put a contact in a list
+
+Reading contact lists needs `contacts:read`; adding or removing a contact needs `contacts:write`.
+
+```php
+$lists = array_column(iterator_to_array($api->contactLists()->iterate(['per_page' => 100]), false), 'id', 'name');
+
+$api->contacts()->addToList($contactId, $lists['Newsletter']);
+
+$contact = $api->contacts()->get($contactId, ['include' => 'lists']);
+$names = array_column($contact['lists'], 'name');
+```
+
+Each list also has a `description` and a `contacts_count`. Pass `'filter' => ['archived' => '0']` to leave out lists archived in the app, and `'filter' => ['in_list' => $listId]` to `contacts()->iterate()` for the contacts of a list.
+
 ## Read forms and their submissions
 
 Reading forms needs the Forms module on the workspace and a key with `forms:read`. A single form lists the questions and calculated variables of its latest version. Each answer in a submission names its question by `reference_id`, which stays the same when the form changes.
@@ -208,9 +237,11 @@ See the [CommuniQate API reference](https://api.communiqate.nl/docs/workspaces-a
 | `channels()` | `list`, `iterate`, `get` | `channels:read` |
 | `websiteWidgets()` | `list`, `iterate` | `widgets:read` |
 | `contacts()` | `list`, `iterate`, `get`, `create`, `update`, `setMetaField`, `addToList`, `removeFromList` | `contacts:read/write` |
+| `contactLists()` | `list`, `iterate` | `contacts:read` |
 | `events()` | `record` | `events:write` |
 | `conversations()` | `list`, `iterate`, `get`, `start`, `update` | `conversations:read/write` |
 | `conversationLabels()` | `list`, `iterate`, `get`, `create` | `conversations:read/write` |
+| `members()` | `list`, `iterate` | `conversations:read` |
 | `messages()` | `list`, `iterate`, `get`, `send`, `typingIndicator`, legacy `sendInConversation` | `messages:read/write` |
 | `files()` | `upload` | `messages:write` |
 | `forms()` | `list`, `iterate`, `get`, `statistics`, `listSubmissions`, `iterateSubmissions`, `getSubmission`, `createLink` | `forms:read/write` |

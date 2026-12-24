@@ -117,6 +117,8 @@ final class ClientTest extends TestCase
         yield 'number' => ['iterateContacts', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'website widgets' => ['iterateWebsiteWidgets', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'forms' => ['iterateForms', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
+        yield 'contact lists' => ['iterateContactLists', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
+        yield 'members' => ['iterateMembers', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'conversation labels' => ['iterateConversationLabels', 'page', ['current_page' => 1], ['current_page' => 2], '2'];
         yield 'cursor' => ['iterateConversations', 'cursor', ['next_cursor' => 'abc+='], ['next_cursor' => null], 'abc+='];
     }
