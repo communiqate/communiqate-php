@@ -285,7 +285,7 @@ try {
 http_response_code(204);
 ```
 
-The fifteen v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed`, `templates.deleted`, `form.submission.started`, `form.submission.completed`, `contacts.created`, `contacts.deleted`, `conversations.closed`, `conversations.reopened`, `conversations.assigned` and `conversations.labels_changed`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
+The sixteen v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed`, `templates.deleted`, `form.submission.started`, `form.submission.completed`, `contacts.created`, `contacts.deleted`, `contacts.merged`, `conversations.closed`, `conversations.reopened`, `conversations.assigned` and `conversations.labels_changed`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
 
 `form.submission.started` arrives when a respondent gives a first answer and carries the answers saved so far. `form.submission.completed` arrives when the respondent finishes. Both carry the same submission `id`, its `form`, `status`, `answers` by `reference_id`, `variables`, `source`, `occurred_at` and the `contact`, which is `null` while the respondent is not known.
 
@@ -297,11 +297,21 @@ if ($delivery->event === WebhookEvent::FormSubmissionCompleted) {
 
 `contacts.created` arrives for every new contact, however it was made. It carries the `contact`, its `origin` as described under [Where a contact came from](#where-a-contact-came-from), or `null` when it is not known, and `occurred_at`. An import sends one event for each new contact, so expect bursts.
 
-`contacts.deleted` arrives when a contact is deleted, so you can delete what you keep of this person too. It carries only the `contact_id` and `occurred_at`; the contact itself can no longer be read. Deleting contacts in bulk sends one event for each contact. Merging contacts sends none, because the person is still in the workspace as the contact that was kept.
+`contacts.deleted` arrives when a contact is deleted, so you can delete what you keep of this person too. It carries only the `contact_id` and `occurred_at`; the contact itself can no longer be read. Deleting contacts in bulk sends one event for each contact. Merging contacts sends `contacts.merged` instead, because the person is still in the workspace as the contact that was kept.
 
 ```php
 if ($delivery->event === WebhookEvent::ContactsDeleted) {
     $customers->forget($delivery->data['contact_id']);
+}
+```
+
+`contacts.merged` arrives once when two or more contacts become one. Everything of the ids in `merged_contact_ids` belongs to `contact_id` now, and those of `merged_conversation_ids` to `conversation_id`, which is `null` when there was no conversation. The merged ids can no longer be read, so replace them on your side.
+
+```php
+if ($delivery->event === WebhookEvent::ContactsMerged) {
+    foreach ($delivery->data['merged_contact_ids'] as $mergedId) {
+        $customers->replaceContactId($mergedId, $delivery->data['contact_id']);
+    }
 }
 ```
 

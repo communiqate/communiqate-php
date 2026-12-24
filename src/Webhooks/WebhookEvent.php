@@ -17,6 +17,7 @@ enum WebhookEvent: string
     case FormSubmissionCompleted = 'form.submission.completed';
     case ContactsCreated = 'contacts.created';
     case ContactsDeleted = 'contacts.deleted';
+    case ContactsMerged = 'contacts.merged';
     case ConversationsClosed = 'conversations.closed';
     case ConversationsReopened = 'conversations.reopened';
     case ConversationsAssigned = 'conversations.assigned';
