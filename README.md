@@ -354,7 +354,7 @@ try {
 http_response_code(204);
 ```
 
-The fourteen v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed`, `templates.deleted`, `form.submission.started`, `form.submission.completed`, `contacts.created`, `conversations.closed`, `conversations.reopened`, `conversations.assigned` and `conversations.labels_changed`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
+The fifteen v1 events are `messages.inbound`, `messages.outbound`, `messages.status_updated`, `templates.created`, `templates.status_changed`, `templates.category_changed`, `templates.deleted`, `form.submission.started`, `form.submission.completed`, `contacts.created`, `contacts.deleted`, `conversations.closed`, `conversations.reopened`, `conversations.assigned` and `conversations.labels_changed`. Inspect `$delivery->event`, `data`, `workspaceId`, `subscriptionId` and `isTest`. Respond within ten seconds. Retries reuse the same delivery ID. Deduplicate on `$delivery->id` and process status updates by their event timestamp.
 
 An event that is newer than your version of the SDK is accepted too: `$delivery->event` is then `null` and `$delivery->eventName` holds its name. Answer with a `2xx` status for events you do not use. A rejected delivery counts as a failed attempt, and an endpoint that keeps rejecting is paused for all its events.
 
@@ -367,6 +367,14 @@ if ($delivery->event === WebhookEvent::FormSubmissionCompleted) {
 ```
 
 `contacts.created` arrives for every new contact, however it was made. It carries the `contact`, its `origin` as described under [Where a contact came from](#where-a-contact-came-from), or `null` when it is not known, and `occurred_at`. An import sends one event for each new contact, so expect bursts.
+
+`contacts.deleted` arrives when a contact is deleted, so you can delete what you keep of this person too. It carries only the `contact_id` and `occurred_at`; the contact itself can no longer be read. Deleting contacts in bulk sends one event for each contact. Merging contacts sends none, because the person is still in the workspace as the contact that was kept.
+
+```php
+if ($delivery->event === WebhookEvent::ContactsDeleted) {
+    $customers->forget($delivery->data['contact_id']);
+}
+```
 
 The `conversations.*` events carry the `conversation` as it is after the change, with its `channel`, `contact`, `closed` state, `labels`, assigned `operators` and `inbox_url`, and `occurred_at`. `conversations.labels_changed` also lists the labels that were `added` and `removed`. Changes made through the API send an event too, so compare before writing back to avoid a loop.
 
