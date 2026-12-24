@@ -15,6 +15,7 @@ final class ApiException extends RuntimeException
         string $message,
         public readonly array $errors,
         public readonly ?string $retryAfter,
+        public readonly ?string $contactId = null,
     ) {
         parent::__construct($message, $status);
     }
@@ -36,6 +37,7 @@ final class ApiException extends RuntimeException
             is_string($error['message'] ?? null) ? $error['message'] : "CommuniQate returned HTTP $status.",
             is_array($error['errors'] ?? null) ? $error['errors'] : [],
             $retryAfter === '' ? null : $retryAfter,
+            is_string($error['contact_id'] ?? null) ? $error['contact_id'] : null,
         );
     }
 }
